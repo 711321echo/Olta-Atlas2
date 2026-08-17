@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Olta Atlası</title>
+  <meta name="description" content="Türkiye sularında oltayla tutulan balıklar: harita, takım, yem ve tat rehberi.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Olta Atlası">
+  <meta name="theme-color" content="#061523">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23082033'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle'%3E%F0%9F%8E%A3%3C/text%3E%3C/svg%3E">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>html,body{margin:0;padding:0;background:#061523}</style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo } = React;
+
+/* ================= AV BÖLGELERİ (harita koordinatları) ================= */
+
+const REGIONS = [
+  { id: "bogaz", name: "İstanbul Boğazı", x: 197, y: 66, sea: true },
+  { id: "marmara", name: "Marmara Denizi", x: 155, y: 93, sea: true },
+  { id: "canakkale", name: "Çanakkale Boğazı", x: 62, y: 118, sea: true },
+  { id: "bati_kd", name: "Batı Karadeniz", x: 317, y: 38, sea: true },
+  { id: "orta_kd", name: "Orta Karadeniz (Sinop–Samsun)", x: 490, y: 14, sea: true },
+  { id: "dogu_kd", name: "Doğu Karadeniz (Trabzon–Rize)", x: 730, y: 40, sea: true },
+  { id: "kuzey_ege", name: "Kuzey Ege (Ayvalık–Çanakkale)", x: 40, y: 163, sea: true },
+  { id: "orta_ege", name: "Orta Ege (İzmir–Çeşme)", x: 50, y: 207, sea: true },
+  { id: "guney_ege", name: "Güney Ege (Bodrum–Marmaris)", x: 100, y: 297, sea: true },
+  { id: "bati_akdeniz", name: "Batı Akdeniz (Fethiye–Antalya)", x: 240, y: 330, sea: true },
+  { id: "dogu_akdeniz", name: "Doğu Akdeniz (Mersin–İskenderun)", x: 480, y: 332, sea: true },
+  { id: "goller", name: "Göller Yöresi (Beyşehir–Eğirdir)", x: 300, y: 232 },
+  { id: "iznik", name: "İznik & Sapanca Gölleri", x: 232, y: 101 },
+  { id: "ic_anadolu", name: "İç Anadolu Barajları", x: 425, y: 175 },
+  { id: "van", name: "Van Gölü", x: 873, y: 195 },
+  { id: "gap", name: "GAP Barajları (Fırat–Dicle)", x: 700, y: 252 },
+  { id: "dogu_dere", name: "Doğu Anadolu Akarsuları", x: 790, y: 128 },
+  { id: "cukurova", name: "Çukurova (Seyhan–Ceyhan)", x: 512, y: 268 }
+];
+
+const REGION_NAME = Object.fromEntries(REGIONS.map((r) => [r.id, r.name]));
+
+const LAND_PATH =
+  "M48.8,40 L122,30 L146,26 L239,65 L312,65 L356,25 L439,25 L507,60 L585,75 L717,75 " +
+  "L805,50 L897,125 L966,140 L941,225 L927,260 L844,265 L732,285 L634,290 L566,315 " +
+  "L546,330 L537,295 L512,295 L463,285 L424,310 L341,300 L273,285 L268,310 L224,315 " +
+  "L200,295 L156,295 L112,275 L107,230 L83,205 L88,175 L59,150 L59,120 L68,95 L49,80 Z";
+
+const MARMARA_PATH = "M93,95 L146,108 L205,105 L210,88 L171,75 L122,78 Z";
+
+/* ================= BALIK VERİLERİ ================= */
+
+const FISH = [
+  /* ---------- DENİZ ---------- */
+  {
+    id: "levrek", name: "Levrek", latin: "Dicentrarchus labrax", type: "deniz", depth: "orta",
+    shape: "fusiform", c: { body: "#9FB6C6", fin: "#5E7A8E" },
+    zones: ["bogaz", "marmara", "kuzey_ege", "orta_ege", "bati_kd"],
+    habitat: "Dere ağızları, dalgakıranlar, liman içleri ve dalgalı kayalık kıyılar.",
+    tackle: "2.40–2.70 m spin kamışı, 2500–4000 makine, örgü ip + fluorokarbon lider. Kıyıdan atarak (spin) veya canlı yemle şamandıralı takım.",
+    bait: ["Silikon yem", "Maket balık (rapala)", "Canlı karides", "Canlı izmarit"],
+    season: "Sonbahar – Kış (en verimli dönem)",
+    taste: "Beyaz, sıkı ve yağsız et; tadı hafif ve tatlımsıdır, kılçığı azdır. Izgara, tuzda fırın ve buğulamanın klasiği. Deniz levreği, çiftlik levreğinden belirgin şekilde daha lezzetlidir.",
+    info: "Türkiye kıyı avcılığının en prestijli balığı. Gece ve alacakaranlıkta aktifleşir; sahte yeme çok iyi tepki verir."
+  },
+  {
+    id: "cipura", name: "Çipura", latin: "Sparus aurata", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#C9CFC4", fin: "#8A9488" },
+    marks: { type: "spots", items: [[132, 44, 5]] },
+    zones: ["orta_ege", "guney_ege", "bati_akdeniz", "dogu_akdeniz"],
+    habitat: "Kumlu-çamurlu sığ dipler, dalyanlar ve korunaklı koylar.",
+    tackle: "Hafif dip takımı veya uzun surf kamışı; 0.25–0.30 beden, 4–6 no ince iğne. Yemi çok kurnaz aldığı için hassas takım şart.",
+    bait: ["Mamun", "Boru kurdu", "Sülünes", "Karides"],
+    season: "İlkbahar sonu – Sonbahar",
+    taste: "Yağ oranı dengeli, tatlımsı ve aromalı beyaz et. Derisi kızarınca çıtırlaşır. Izgarası klasik; tuzda pişirilince eti çok sulu kalır.",
+    info: "Alnındaki altın şeritle tanınır. Yemi didikleyerek yer, sabır ister."
+  },
+  {
+    id: "lufer", name: "Lüfer", latin: "Pomatomus saltatrix", type: "deniz", depth: "orta",
+    shape: "fusiform", c: { body: "#8FA8BF", fin: "#4E677E" },
+    zones: ["bogaz", "marmara", "bati_kd", "canakkale"],
+    habitat: "Boğaz akıntıları, burun önleri ve gece ışık altındaki iskeleler.",
+    tackle: "Kaşık ve maket balıkla spin, geceleri zoka ile yemli av. Dişleri jilet gibi olduğundan tel veya kalın fluorokarbon lider zorunlu.",
+    bait: ["Zoka + izmarit", "Canlı istavrit", "Kaşık", "Maket balık"],
+    season: "Sonbahar (Boğaz göçü dönemi)",
+    taste: "Yağlı, yumuşak ve belirgin aromalı et. Sonbaharda yağlandığında en lezzetli halini alır. Izgara ve tavası meşhurdur; çok çabuk bozulduğu için taze tüketilmeli.",
+    info: "Boyuna göre defne yaprağı, çinekop, sarıkanat, lüfer, kofana diye anılır. Sürü halinde göç eden saldırgan bir avcıdır.",
+    legal: "Lüfer için boy limiti uygulanır; küçük bireyleri suya bırakın."
+  },
+  {
+    id: "palamut", name: "Palamut", latin: "Sarda sarda", type: "deniz", depth: "yuzey",
+    shape: "fusiform", c: { body: "#7E93A8", fin: "#44586B" },
+    marks: { type: "lines", items: [[60, 40, 150, 30], [66, 48, 156, 38], [72, 56, 160, 46]] },
+    zones: ["orta_kd", "bati_kd", "bogaz", "marmara"],
+    habitat: "Açık su ve akıntı hatları; göç yolları üzerindeki burunlar.",
+    tackle: "Tekneden sürütme (kaşık, rapala) veya kıyıdan ağır kaşıkla spin. Geleneksel yöntem: palamut zokası.",
+    bait: ["Kaşık", "Palamut zokası", "Rapala", "Canlı istavrit"],
+    season: "Eylül – Kasım",
+    taste: "Koyu renkli, yağlı ve dolgun et. Izgara ve fırında pişer; asıl ünü lakerdasındandır. Ekim–Kasım'da yağlandığı dönemde eşsizdir.",
+    info: "Sırtındaki çizgili deseniyle tanınan göçmen balık. Sonbaharda Karadeniz'den Marmara'ya iner; çok hızlı ve güçlü çeker."
+  },
+  {
+    id: "istavrit", name: "İstavrit", latin: "Trachurus trachurus", type: "deniz", depth: "orta",
+    shape: "small", c: { body: "#A9BCCB", fin: "#63798B" },
+    zones: ["bogaz", "marmara", "bati_kd", "orta_kd", "kuzey_ege", "orta_ege"],
+    habitat: "İskeleler, limanlar, balıkçı barınakları — özellikle gece ışık altı.",
+    tackle: "Çapari takımı (7–9 iğneli) veya LRF (hafif spin) ile küçük silikon. Yeni başlayanlar için en ideal av.",
+    bait: ["Çapari tüyü", "Küçük silikon", "Karides parçası"],
+    season: "Yıl boyu; sonbaharda yoğun",
+    taste: "Küçük ama yağlı ve dolgun et, kılçığı incedir. Tavası ve pilakisi klasiktir; küçük boyları bütün olarak kızartılıp yenir.",
+    info: "Türkiye'de en çok avlanan balık. Hem sofralık hem de levrek-lüfer avında canlı yem olarak kullanılır."
+  },
+  {
+    id: "uskumru", name: "Uskumru", latin: "Scomber scombrus", type: "deniz", depth: "orta",
+    shape: "fusiform", c: { body: "#8CA9B4", fin: "#3E5A66" },
+    marks: { type: "lines", items: [[55, 38, 100, 34], [105, 36, 150, 32], [60, 46, 105, 42], [110, 44, 155, 40]] },
+    zones: ["marmara", "bogaz", "bati_kd", "canakkale"],
+    habitat: "Açık su sürüleri; akıntılı boğaz geçişleri.",
+    tackle: "Çapari veya hafif spin takımı, küçük kaşık. Sürü bulununca art arda vurur.",
+    bait: ["Çapari", "Küçük kaşık", "Silikon", "Balık şeridi"],
+    season: "Sonbahar – Kış",
+    taste: "Yağlı, koyu renkli ve yoğun aromalı et. Izgara, tütsü ve tabii ki uskumru dolması. Omega-3 bakımından en zengin balıklarımızdan; taze tüketilmesi şart.",
+    info: "Sırtındaki dalgalı desenden tanınır. Marmara'da eskiden çok bol olan bu balık son yıllarda azalmıştır."
+  },
+  {
+    id: "kolyoz", name: "Kolyoz", latin: "Scomber colias", type: "deniz", depth: "orta",
+    shape: "fusiform", c: { body: "#9BAFB8", fin: "#4C6570" },
+    marks: { type: "lines", items: [[58, 40, 104, 36], [108, 38, 152, 34], [62, 48, 108, 44]] },
+    zones: ["kuzey_ege", "orta_ege", "marmara", "guney_ege"],
+    habitat: "Açık su ve iskele önleri; uskumruya benzer alanlar.",
+    tackle: "Çapari, LRF veya hafif spin. Küçük metal jig çok iyi sonuç verir.",
+    bait: ["Çapari", "Metal jig", "Küçük silikon"],
+    season: "Yaz sonu – Sonbahar",
+    taste: "Uskumruya yakın ama biraz daha kuru ve sıkı et. Izgarası güzeldir, konservesi ve tütsüsü çok yapılır.",
+    info: "Uskumrudan iri gözü ve daha soluk deseniyle ayrılır. Ege'de yaygın, ekonomik ve bol bulunan bir sofralık balıktır."
+  },
+  {
+    id: "sardalya", name: "Sardalya", latin: "Sardina pilchardus", type: "deniz", depth: "yuzey",
+    shape: "small", c: { body: "#B9C9D4", fin: "#7A8FA0" },
+    zones: ["kuzey_ege", "orta_ege", "canakkale", "guney_ege"],
+    habitat: "Yüzey suları; gece ışığa toplanan büyük sürüler.",
+    tackle: "İnce çapari, çok küçük iğneli sirti takımı. Gece ışık altında yüzeye yaklaşır.",
+    bait: ["İnce çapari", "Hamur", "Ekmek içi"],
+    season: "Yaz ayları",
+    taste: "Yağlı, yoğun ve karakterli koyu et. Izgarası ve asma yaprağında pişirilmesi Ege'nin simgesidir. Yaz aylarında yağlandığında zirveye çıkar.",
+    info: "Yüzeyde büyük sürüler halinde gezer, ışığa gelir. Ege sofralarının vazgeçilmezi."
+  },
+  {
+    id: "hamsi", name: "Hamsi", latin: "Engraulis encrasicolus", type: "deniz", depth: "yuzey",
+    shape: "small", c: { body: "#BFCEDA", fin: "#7E92A2" },
+    zones: ["dogu_kd", "orta_kd", "bati_kd", "marmara"],
+    habitat: "Karadeniz'in soğuyan yüzey suları; kışın kıyıya yanaşan dev sürüler.",
+    tackle: "Çok ince çapari (10–14 iğne), hafif kamış. Kıyıdan ve iskeleden kolayca avlanır.",
+    bait: ["İnce çapari tüyü", "Işık (sürüyü toplamak için)"],
+    season: "Kasım – Şubat",
+    taste: "Küçük, yağlı ve tatlımsı et; kılçığı tek hamlede çıkar. Tavası, buğulaması, pilavı, hatta tatlısı yapılır. Karadeniz mutfağının temel taşıdır.",
+    info: "Türkiye'nin en çok tüketilen balığı. Aralık–Ocak'ta yağ oranı zirveye çıkar.",
+    legal: "Hamsi için boy limiti ve dönemsel av yasakları vardır."
+  },
+  {
+    id: "barbun", name: "Barbun", latin: "Mullus barbatus", type: "deniz", depth: "dip",
+    shape: "barbun", c: { body: "#D89A93", fin: "#B06A64" },
+    zones: ["marmara", "kuzey_ege", "orta_ege", "canakkale"],
+    habitat: "Kumlu ve çamurlu dipler, 20–100 m arası.",
+    tackle: "Hafif dip takımı, 6–8 no küçük iğne, ince beden. Yem tam dipte sürünmeli.",
+    bait: ["Boru kurdu", "Mamun", "Karides parçası"],
+    season: "İlkbahar ve sonbahar",
+    taste: "İnce lifli, tatlımsı ve son derece makbul pembe-beyaz et. Un çevirip tavada kızartmak klasiktir; küçük boyları kılçığıyla birlikte yenir.",
+    info: "Çenesindeki bıyıklarla dipte yiyecek arar. Kumlu diplerde sabırlı dip avcılığının klasik hedefidir."
+  },
+  {
+    id: "tekir", name: "Tekir", latin: "Mullus surmuletus", type: "deniz", depth: "dip",
+    shape: "barbun", c: { body: "#E0A6A0", fin: "#B87068" },
+    marks: { type: "lines", items: [[55, 58, 165, 58]] },
+    zones: ["kuzey_ege", "orta_ege", "guney_ege", "bati_akdeniz"],
+    habitat: "Kayalık ve çakıllı dipler; barbundan daha sert zeminleri sever.",
+    tackle: "Hafif dip takımı veya tekneden çift köstekli takım; küçük iğne.",
+    bait: ["Boru kurdu", "Karides", "Sülünes", "Mamun"],
+    season: "Sonbahar – Kış",
+    taste: "Barbundan daha sıkı ve aromalı et; gurmelerce barbundan üstün sayılır. Tava ve ızgarada mükemmel sonuç verir.",
+    info: "Kayalık dip balığı; barbunla karıştırılır ama gövdesindeki sarı-kırmızı çizgiden ayırt edilir."
+  },
+  {
+    id: "karagoz", name: "Karagöz", latin: "Diplodus vulgaris", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#C4CCD2", fin: "#6E7A84" },
+    marks: { type: "lines", items: [[62, 24, 62, 98], [150, 26, 150, 92]] },
+    zones: ["orta_ege", "guney_ege", "bati_akdeniz", "marmara", "bogaz"],
+    habitat: "Dalgakıranlar, kayalıklar, liman taşları ve yosunlu sığlıklar.",
+    tackle: "Hafif dip veya şamandıralı takım; 6–8 no küçük ama sağlam iğne, hassas beden.",
+    bait: ["Midye içi", "Karides", "Boru kurdu", "Yengeç parçası"],
+    season: "Sonbahar – Kış",
+    taste: "Sıkı, beyaz ve tatlımsı et; kılçığı düzenli olduğu için kolay ayıklanır. Izgarası ve tuzda pişirmesi çok makbuldür.",
+    info: "Ense ve kuyruk dibindeki siyah bantlarıyla tanınır. Yemi çalmakta ustadır; dalgakıran balıkçılığının en keyifli hedefi."
+  },
+  {
+    id: "sargoz", name: "Sargoz", latin: "Diplodus sargus", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#CDD4D8", fin: "#77828B" },
+    marks: { type: "lines", items: [[75, 22, 75, 100], [100, 20, 100, 100], [125, 22, 125, 96], [150, 26, 150, 90]] },
+    zones: ["guney_ege", "bati_akdeniz", "dogu_akdeniz", "orta_ege"],
+    habitat: "Dalgalı kayalık kıyılar, köpüklü sığ sular.",
+    tackle: "Orta sağlamlıkta dip takımı; kayalığa kaçtığı için beden biraz kalın tutulmalı.",
+    bait: ["Yengeç", "Midye", "Karides", "Boru kurdu"],
+    season: "Sonbahar – İlkbahar",
+    taste: "Karagözden daha kalın ve sıkı beyaz et; dolgun ve tatlımsıdır. Izgarada derisi çıtırlaşır, kılçığından kolay ayrılır.",
+    info: "Gövdesindeki dikey siyah bantlarla tanınır. Dalgalı havalarda kıyıya sokulur; inatçı bir mücadele verir."
+  },
+  {
+    id: "izmarit", name: "İzmarit", latin: "Spicara smaris", type: "deniz", depth: "orta",
+    shape: "small", c: { body: "#B2BEC8", fin: "#6C7A86" },
+    marks: { type: "spots", items: [[110, 52, 5]] },
+    zones: ["kuzey_ege", "orta_ege", "guney_ege", "marmara"],
+    habitat: "Yosunlu dipler ve iskele çevreleri; sürü halinde.",
+    tackle: "İnce çapari veya küçük iğneli hafif dip takımı.",
+    bait: ["Karides parçası", "Hamur", "Çapari"],
+    season: "Yıl boyu",
+    taste: "Küçük ama tatlımsı ve yağlıca et. Un çevirip kızartmak en iyi yöntem; kılçığıyla birlikte çıtır çıtır yenir. Ekonomik bir meze balığı.",
+    info: "Hem sofralık hem de levrek-sinarit avında en çok kullanılan canlı yem."
+  },
+  {
+    id: "mercan", name: "Mercan", latin: "Pagellus erythrinus", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#E0A49A", fin: "#B5746B" },
+    zones: ["kuzey_ege", "orta_ege", "guney_ege", "bati_akdeniz", "dogu_akdeniz"],
+    habitat: "50–150 m derinlikteki kayalık ve karışık dipler.",
+    tackle: "Tekneden dip takımı; 50–100 m derinlik için ağır kurşun, çift köstekli takım.",
+    bait: ["Karides", "Kalamar şeridi", "Sülünes"],
+    season: "Yaz – Sonbahar",
+    taste: "Sıkı, beyaz ve hafif tatlı et; aroması yoğundur. Izgara ve buğulama için ideal; balık çorbasına da derinlik katar.",
+    info: "Kırmızımsı rengiyle tanınan değerli dip balığı. Derin kayalık banklarda sürü halinde durur."
+  },
+  {
+    id: "fangri", name: "Fangri", latin: "Pagrus pagrus", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#DFAEA8", fin: "#AE7A72" },
+    zones: ["guney_ege", "bati_akdeniz", "dogu_akdeniz"],
+    habitat: "Derin kayalık banklar ve resif kenarları.",
+    tackle: "Tekneden ağır dip takımı veya yavaş jig. Sağlam kamış ve makine gerekir.",
+    bait: ["Kalamar", "Canlı izmarit", "Karides", "Jig"],
+    season: "İlkbahar – Sonbahar",
+    taste: "Yoğun, sıkı ve tereyağımsı beyaz et; mercangiller ailesinin en makbullerinden. Fırında bütün veya kalın dilim ızgara olarak pişirilir.",
+    info: "Mercanın iri ve daha güçlü akrabası. 5–7 kg'a ulaşabilir; derin su balıkçılarının prestij hedefidir."
+  },
+  {
+    id: "sinarit", name: "Sinarit", latin: "Dentex dentex", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#A9B4CB", fin: "#6E7A96" },
+    zones: ["guney_ege", "bati_akdeniz", "orta_ege", "dogu_akdeniz"],
+    habitat: "Derin kayalık banklar, akıntılı burun önleri.",
+    tackle: "Tekneden canlı yemli dip takımı veya yavaş jig (slow jigging); güçlü ekipman şart.",
+    bait: ["Canlı izmarit", "Kalamar", "Jig"],
+    season: "İlkbahar ve sonbahar",
+    taste: "Beyaz, sıkı ve tereyağımsı dokuda et — Ege ve Akdeniz'in en makbul etlerinden biri. Izgara ve buğulamada mükemmeldir.",
+    info: "'Denizin kurdu' diye anılan güçlü avcı. Vuruşu sert, mücadelesi çetindir."
+  },
+  {
+    id: "orfoz", name: "Orfoz", latin: "Epinephelus marginatus", type: "deniz", depth: "dip",
+    shape: "grouper", c: { body: "#8E7A5E", fin: "#5F503B" },
+    marks: { type: "spots", items: [[95, 50, 5], [125, 44, 4], [110, 68, 4], [140, 60, 4], [80, 66, 3.5]] },
+    zones: ["guney_ege", "bati_akdeniz", "dogu_akdeniz"],
+    habitat: "Mağara, kovuk ve derin kayalık çıkıntılar.",
+    tackle: "Çok ağır dip takımı; balık vurunca kovuğa kaçtığı için hemen kaldırılmalı. Kalın beden ve güçlü makine şart.",
+    bait: ["Canlı balık", "Ahtapot", "Kalamar", "Ağır jig"],
+    season: "Yaz – Sonbahar",
+    taste: "Jelatinli, kalın ve son derece lezzetli beyaz et; kılçığı azdır. Fırın, buğulama ve haşlaması meşhur. Türkiye'nin en pahalı balıklarındandır.",
+    info: "Uzun ömürlü, yavaş büyüyen bir tür. Popülasyonu baskı altında; sportif balıkçılar iri bireyleri sıkça suya bırakır.",
+    legal: "Orfoz ve lahos avı sıkı kurallara bağlıdır; boy limiti ve av yöntemi kısıtlamaları için güncel tebliği mutlaka kontrol edin."
+  },
+  {
+    id: "lahos", name: "Lahos", latin: "Epinephelus aeneus", type: "deniz", depth: "dip",
+    shape: "grouper", c: { body: "#9BA098", fin: "#666B62" },
+    zones: ["dogu_akdeniz", "bati_akdeniz", "guney_ege"],
+    habitat: "Kumlu-kayalık geçiş dipleri, batıklar ve resif kenarları.",
+    tackle: "Ağır dip takımı ya da tekneden canlı yem. Güçlü fren ayarı gerekir.",
+    bait: ["Canlı balık", "Kalamar", "Ahtapot"],
+    season: "Yaz – Sonbahar",
+    taste: "Orfoza yakın, kalın ve jelatinli beyaz et; biraz daha hafif aromalıdır. Fırında sebzeyle veya kalın dilim ızgara olarak mükemmeldir.",
+    info: "Orfozdan daha açık renkli ve kumlu dipleri tercih eden akrabası. Akdeniz'in en değerli av balıklarından.",
+    legal: "Boy limitine tabidir; küçük bireyler suya bırakılmalıdır."
+  },
+  {
+    id: "kefal", name: "Kefal", latin: "Mugil cephalus", type: "deniz", depth: "yuzey",
+    shape: "fusiform", c: { body: "#AAB8B4", fin: "#6E7F7B" },
+    zones: ["marmara", "bogaz", "orta_ege", "cukurova", "bati_kd"],
+    habitat: "Limanlar, lagünler, dere ağızları — tatlı ve acı suya da girer.",
+    tackle: "Şamandıralı ince takım, küçük iğne. Ürkek olduğu için sessiz ve hassas av gerekir.",
+    bait: ["Ekmek hamuru", "Sülünes", "Peynirli hamur"],
+    season: "Yıl boyu",
+    taste: "Yağlı ve karakterli et; temiz sularda yaşayanı çok lezzetli, kirli liman kefali makbul sayılmaz. Yumurtası (balık havyarı) Türkiye'nin en pahalı deniz ürünlerinden.",
+    info: "Tuzlu, acı ve tatlı suya uyum sağlayan dayanıklı bir balık. Hamurla üstten avlanması ayrı bir ustalık ister."
+  },
+  {
+    id: "sariagiz", name: "Sarıağız", latin: "Argyrosomus regius", type: "deniz", depth: "dip",
+    shape: "fusiform", c: { body: "#C4C7B4", fin: "#8B8E7A" },
+    zones: ["marmara", "canakkale", "bati_kd", "orta_ege"],
+    habitat: "Dere ağızları, çamurlu derin çukurlar ve akıntılı geçitler.",
+    tackle: "Ağır surf veya tekne takımı; 50 kg'a ulaşabildiği için güçlü ekipman ve kalın beden şart.",
+    bait: ["Canlı kefal", "Kalamar", "Büyük solucan demeti", "Ağır jig"],
+    season: "İlkbahar ve sonbahar",
+    taste: "Kalın, beyaz ve sıkı et; kılçığı azdır. Dilim ızgara, fırın ve buğulamaya çok uygun. Orta boyları, iri bireylerden daha makbuldür.",
+    info: "Türkiye kıyılarının en iri kemikli balıklarından. Yüzme kesesiyle davul gibi ses çıkarır; 'granyöz' de denir."
+  },
+  {
+    id: "minakop", name: "Minakop", latin: "Umbrina cirrosa", type: "deniz", depth: "dip",
+    shape: "fusiform", c: { body: "#C8C6AE", fin: "#8D8B74" },
+    marks: { type: "lines", items: [[55, 44, 160, 38], [58, 52, 162, 46]] },
+    zones: ["marmara", "canakkale", "kuzey_ege", "orta_ege"],
+    habitat: "Kumlu-çamurlu dipler ve dere ağızları.",
+    tackle: "Orta ağırlıkta dip takımı, tek iğneli sağlam beden.",
+    bait: ["Boru kurdu", "Karides", "Balık şeridi", "Sülünes"],
+    season: "İlkbahar – Sonbahar",
+    taste: "Beyaz, sıkı ve tatlımsı et; sarıağızın küçük akrabası olarak benzer bir dokuya sahip. Izgara ve buğulamada çok başarılı.",
+    info: "Çenesindeki tek bıyıkla tanınır. Nadir bulunur ama çok makbuldür."
+  },
+  {
+    id: "eskina", name: "Eşkina", latin: "Sciaena umbra", type: "deniz", depth: "dip",
+    shape: "deepbody", c: { body: "#7E7460", fin: "#544C3E" },
+    zones: ["guney_ege", "bati_akdeniz", "orta_ege", "marmara"],
+    habitat: "Kayalık kovuklar ve mağara ağızları; gündüz saklanır.",
+    tackle: "Orta dip takımı; gece avı çok daha verimlidir.",
+    bait: ["Karides", "Yengeç", "Kalamar"],
+    season: "Yaz geceleri",
+    taste: "Sıkı, beyaz ve son derece aromatik et; gurmelerin çok değer verdiği bir tür. Izgara ve fırında pişer, çorbaya da mükemmel gövde verir.",
+    info: "Koyu bronz rengi ve gece aktifliğiyle bilinir. Popülasyonu hassastır; ölçülü avlanmak önemlidir.",
+    legal: "Eşkina birçok bölgede koruma altındadır ve zıpkınla avı yasaktır. Güncel tebliği mutlaka kontrol edin."
+  },
+  {
+    id: "kalkan", name: "Kalkan", latin: "Scophthalmus maximus", type: "deniz", depth: "dip",
+    shape: "flat", c: { body: "#9C8F73", fin: "#6E6350" },
+    marks: { type: "spots", items: [[90, 45, 4], [130, 60, 5], [80, 78, 4], [120, 88, 3], [150, 50, 3]] },
+    zones: ["bati_kd", "orta_kd", "dogu_kd", "marmara"],
+    habitat: "Kumlu ve çakıllı dipler; kuma gömülü bekler.",
+    tackle: "Ağır dip takımı, sağlam beden, tek büyük iğne. Tekneden veya derin kıyıdan.",
+    bait: ["Küçük balık (istavrit)", "Balık fileto şeridi"],
+    season: "İlkbahar (yasal döneme dikkat)",
+    taste: "Jelatinimsi, sıkı ve neredeyse kılçıksız beyaz et. Türkiye'nin en pahalı balığı. Tava ve ızgara klasiktir.",
+    info: "Karadeniz'in en değerli balığı. Sırtındaki düğme benzeri çıkıntılarla tanınır.",
+    legal: "Kalkan için boy limiti ve üreme dönemi av yasağı vardır; güncel tebliği mutlaka kontrol edin."
+  },
+  {
+    id: "dil", name: "Dil Balığı", latin: "Solea solea", type: "deniz", depth: "dip",
+    shape: "sole", c: { body: "#B3A184", fin: "#84755C" },
+    zones: ["marmara", "kuzey_ege", "orta_ege", "canakkale"],
+    habitat: "Kumlu sığ dipler ve körfez içleri.",
+    tackle: "Hafif dip takımı, küçük iğne; en verimli av gece saatlerindedir.",
+    bait: ["Boru kurdu", "Mamun", "Sülünes"],
+    season: "Sonbahar – Kış",
+    taste: "Neredeyse kılçıksız, ince lifli ve tatlımsı beyaz et. Tereyağında sote klasiktir. Hafif tadı sayesinde çocuklar için ideal balıktır.",
+    info: "Kuma gömülü yaşar; gündüz görünmez, gece yem aramak için hareketlenir."
+  },
+  {
+    id: "kirlangic", name: "Kırlangıç", latin: "Chelidonichthys lucerna", type: "deniz", depth: "dip",
+    shape: "gurnard", c: { body: "#C77E68", fin: "#8E5343" },
+    zones: ["marmara", "canakkale", "kuzey_ege", "bati_kd"],
+    habitat: "Kumlu-çamurlu dipler; göğüs yüzgeçleriyle dipte 'yürür'.",
+    tackle: "Dip takımı, orta sağlamlıkta beden. Yemi dipte sürüklemek çok etkilidir.",
+    bait: ["Karides", "Balık şeridi", "Boru kurdu"],
+    season: "Sonbahar – Kış",
+    taste: "Sıkı, beyaz ve tatlımsı et; kılçığı iridir, kolay ayrılır. Çorbası ve buğulaması çok makbuldür — balık çorbasının en iyi gövdesini bu balık verir.",
+    info: "Kelebek kanadı gibi açılan mavi göğüs yüzgeçleriyle tanınır."
+  },
+  {
+    id: "zargana", name: "Zargana", latin: "Belone belone", type: "deniz", depth: "yuzey",
+    shape: "needle", c: { body: "#9FC2C6", fin: "#5F8489" },
+    zones: ["marmara", "bogaz", "kuzey_ege", "canakkale"],
+    habitat: "Yüzey suları; iskele ve dalgakıran önleri.",
+    tackle: "Şamandıralı ince takım, uzun ince iğne; ya da iğnesiz ipek (floş) yöntemiyle.",
+    bait: ["Karides", "Balık şeridi", "İpek yem"],
+    season: "Sonbahar – Kış",
+    taste: "Yağsız, hafif ve beyaz et. Kılçıkları yeşildir — tamamen zararsızdır ama görüntüsü nedeniyle haksız bir önyargı vardır. Tavası ve ızgarası lezzetlidir.",
+    info: "İğne gibi uzun gagasıyla yüzeyde avlanır. Yemi yakalayınca su üstünde zıplayarak kaçmaya çalışır."
+  },
+  {
+    id: "sarpa", name: "Sarpa", latin: "Sarpa salpa", type: "deniz", depth: "orta",
+    shape: "fusiform", c: { body: "#B9C1B0", fin: "#7C846F" },
+    marks: { type: "lines", items: [[50, 44, 165, 40], [50, 52, 165, 48], [52, 60, 162, 56]] },
+    zones: ["orta_ege", "guney_ege", "bati_akdeniz", "dogu_akdeniz"],
+    habitat: "Yosunlu ve deniz çayırlı sığ kayalıklar; sürü halinde otlar.",
+    tackle: "Hafif şamandıralı takım, küçük iğne. Otçul olduğu için bitkisel yem gerekir.",
+    bait: ["Deniz yosunu", "Ekmek hamuru", "Marul yaprağı"],
+    season: "Yaz – Sonbahar",
+    taste: "Yumuşak, hafif ve yağsız et; beslendiği yosuna göre tadı değişir. Temiz sularda tutulanı ızgarada güzeldir; iç organları hemen temizlenmelidir.",
+    info: "Gövdesindeki altın sarısı boyuna çizgilerle tanınır. Kıyılarımızdaki nadir otçul balıklardan."
+  },
+  {
+    id: "akya", name: "Akya", latin: "Lichia amia", type: "deniz", depth: "orta",
+    shape: "fusiform", c: { body: "#B7C4CE", fin: "#71828F" },
+    zones: ["guney_ege", "bati_akdeniz", "dogu_akdeniz", "orta_ege"],
+    habitat: "Akıntılı burunlar, dalgakıran uçları ve açık kıyı hatları.",
+    tackle: "Ağır spin veya jig takımı; güçlü makine, kalın örgü ip. Kıyıdan büyük av (shore jigging) balığıdır.",
+    bait: ["Büyük silikon", "Jig", "Canlı kefal", "Su üstü maket (popper)"],
+    season: "Yaz – Sonbahar",
+    taste: "Sıkı, koyu-beyaz ve dolgun et. Küçük boyları ızgara, iri boyları kalın dilim olarak değerlendirilir. Kanının iyi akıtılması tadı belirgin şekilde iyileştirir.",
+    info: "Kıyıdan tutulabilen en büyük avcılardan; 20 kg üzeri bireyleri vardır. Su üstü yeme saldırışı unutulmazdır."
+  },
+  {
+    id: "iskorpit", name: "İskorpit", latin: "Scorpaena porcus", type: "deniz", depth: "dip",
+    shape: "spiky", c: { body: "#A87860", fin: "#7A5240" },
+    marks: { type: "spots", items: [[80, 55, 4], [110, 48, 3], [95, 70, 3], [125, 62, 4]] },
+    zones: ["marmara", "bogaz", "orta_ege", "guney_ege", "bati_akdeniz"],
+    habitat: "Kayalık dipler, liman taşları ve yosunlu kovuklar.",
+    tackle: "Dip takımı, sağlam beden. Dikenleri zehirli olduğu için elle tutarken çok dikkatli olun.",
+    bait: ["Karides", "Balık parçası", "Sülünes"],
+    season: "Yıl boyu",
+    taste: "Sıkı, jelatinli ve yoğun aromalı beyaz et. Eti az, kılçığı çoktur ama çorbası için eşsizdir — Akdeniz balık çorbalarının temel malzemesi.",
+    info: "Kayalıkların kamufle olmuş pusucusu.",
+    legal: "Sırt dikenlerindeki zehir ciddi acı verir; iğneyi mutlaka pense ile çıkarın."
+  },
+  {
+    id: "trakonya", name: "Trakonya", latin: "Trachinus draco", type: "deniz", depth: "dip",
+    shape: "spiky", c: { body: "#B9A472", fin: "#8A7749" },
+    marks: { type: "lines", items: [[60, 50, 100, 44], [105, 46, 145, 40]] },
+    zones: ["marmara", "kuzey_ege", "orta_ege", "guney_ege"],
+    habitat: "Kumlu sığ dipler; kuma gömülü bekler.",
+    tackle: "Dip takımı sırasında çoğunlukla istemeden takılır. Asla çıplak elle tutmayın.",
+    bait: ["Boru kurdu", "Karides", "Balık parçası"],
+    season: "Yaz ayları",
+    taste: "Beyaz, sıkı ve şaşırtıcı derecede lezzetli et; çorbası çok iyidir. Dikenleri temizlendikten sonra eti tamamen güvenlidir.",
+    info: "Kuma gömülü beklediği için yaz aylarında sığ suda yürüyenlerin başına iş açar.",
+    legal: "TEHLİKELİ: Sırt ve solungaç dikenleri güçlü zehir taşır. Sokulma halinde bölgeyi dayanabildiğiniz kadar sıcak suya batırın ve sağlık kuruluşuna başvurun."
+  },
+  {
+    id: "kayabaligi", name: "Kaya Balığı", latin: "Gobius niger", type: "deniz", depth: "dip",
+    shape: "goby", c: { body: "#8C7F6E", fin: "#5C5245" },
+    marks: { type: "spots", items: [[90, 58, 4], [118, 52, 3], [105, 70, 3]] },
+    zones: ["marmara", "bogaz", "bati_kd", "kuzey_ege"],
+    habitat: "Taşlık ve yosunlu sığ dipler, liman içleri.",
+    tackle: "Çok hafif dip takımı veya LRF; küçük iğne yeterli. Yeni başlayanların ilk balığıdır.",
+    bait: ["Karides parçası", "Boru kurdu", "Midye"],
+    season: "Yıl boyu",
+    taste: "Az ama tatlımsı ve sıkı beyaz et. Asıl ünü çorbasındandır — kaya balığı çorbası Karadeniz ve Marmara'da klasiktir.",
+    info: "Taşların arasında hareketsiz duran, iri kafalı küçük balık."
+  },
+  {
+    id: "gumus", name: "Gümüş", latin: "Atherina boyeri", type: "deniz", depth: "yuzey",
+    shape: "small", c: { body: "#C6D3DC", fin: "#8496A4" },
+    marks: { type: "lines", items: [[50, 56, 168, 54]] },
+    zones: ["marmara", "kuzey_ege", "orta_ege", "canakkale", "iznik"],
+    habitat: "Sığ kıyılar, liman içleri ve lagünler; büyük sürüler halinde.",
+    tackle: "Çok ince çapari veya küçük iğneli hafif takım.",
+    bait: ["İnce çapari", "Hamur", "Karides kırıntısı"],
+    season: "Sonbahar – Kış",
+    taste: "Küçük, ince ve tatlımsı et. Un çevirip bütün olarak kızartılır; kılçığıyla birlikte çıtır çıtır yenir. Klasik bir meze balığıdır.",
+    info: "Yan çizgisindeki parlak gümüş banttan adını alır. Tatlı ve acı sularda da yaşayabilir."
+  },
+
+  /* ---------- TATLI SU ---------- */
+  {
+    id: "sazan", name: "Sazan", latin: "Cyprinus carpio", type: "tatli", depth: "tatli",
+    shape: "deepbody", c: { body: "#C7A15E", fin: "#96742F" },
+    zones: ["goller", "ic_anadolu", "iznik", "gap", "cukurova"],
+    habitat: "Baraj gölleri, sazlık kıyılar ve nehirlerin durgun bölümleri.",
+    tackle: "Sazan kamışı (carp rod), yemlik (feeder) veya kıl köstek (hair rig) düzeneği, sağlam makine.",
+    bait: ["Boilie", "Haşlanmış mısır", "Hamur", "Solucan"],
+    season: "İlkbahar – Sonbahar",
+    taste: "Yağlı, yumuşak ve kendine has toprak aromalı et; kılçığı çoktur. Fırında ve buğulamada iyi sonuç verir. Limon-sirke marinasyonu toprak tadını dengeler.",
+    info: "Tatlı su balıkçılığının kralı. 20 kg'ı aşan bireyleri vardır; modern sazan avcılığı sabır ve yemleme stratejisi ister."
+  },
+  {
+    id: "alabalik", name: "Alabalık", latin: "Salmo trutta", type: "tatli", depth: "tatli",
+    shape: "fusiform", c: { body: "#B98F7A", fin: "#84604F" },
+    marks: { type: "spots", items: [[70, 50, 3], [95, 44, 3], [120, 52, 3], [85, 62, 2.5], [110, 66, 2.5], [140, 56, 3]] },
+    zones: ["dogu_dere", "dogu_kd", "goller"],
+    habitat: "Soğuk, oksijeni bol dağ dereleri ve akarsu havuzları.",
+    tackle: "Ultra hafif spin takımı, 1–2 no döner kaşık; akarsuda sinek (fly) avcılığı da yapılır.",
+    bait: ["Döner kaşık", "Küçük rapala", "Sinek (fly)", "Kurtçuk (izinli sahalarda)"],
+    season: "Av sezonu tebliğe bağlıdır; genelde yaz",
+    taste: "Pembemsi-beyaz, yumuşak ve tatlımsı et; kılçığı kolay ayrılır. Mısır unu çevirip sacda kızartmak Karadeniz klasiğidir. Dere alabalığı, çiftlik alabalığından çok daha aromalıdır.",
+    info: "Benekli deseniyle tanınan dağ suyu balığı.",
+    legal: "Doğal alabalık için boy limiti ve sıkı sezon kuralları vardır; koruma altındaki dereler tebliğde listelenir."
+  },
+  {
+    id: "gokkusagi", name: "Gökkuşağı Alabalığı", latin: "Oncorhynchus mykiss", type: "tatli", depth: "tatli",
+    shape: "fusiform", c: { body: "#AFA3A8", fin: "#7A6E74" },
+    marks: { type: "spots", items: [[68, 46, 2.5], [88, 42, 2.5], [108, 48, 2.5], [128, 44, 2.5], [78, 60, 2.5], [118, 62, 2.5], [148, 52, 2.5]] },
+    zones: ["goller", "ic_anadolu", "dogu_dere", "dogu_kd"],
+    habitat: "Göletler, baraj gölleri ve alabalık tesisleriyle beslenen akarsular.",
+    tackle: "Hafif spin veya şamandıralı takım. Göletlerde en yaygın av türü.",
+    bait: ["Kurtçuk", "Peletli hamur", "Döner kaşık", "Sinek (fly)"],
+    season: "İlkbahar – Sonbahar",
+    taste: "Yumuşak, hafif yağlı, pembemsi et; tadı nazik ve tatlımsıdır. Tava, fırın ve ızgaraya çok uygun; kılçığı kolay ayrılır.",
+    info: "Yan çizgisindeki pembe-menekşe bantla tanınır. Yeni başlayanlar için ideal hedeftir."
+  },
+  {
+    id: "turna", name: "Turna", latin: "Esox lucius", type: "tatli", depth: "tatli",
+    shape: "pike", c: { body: "#8FA378", fin: "#5F7250" },
+    marks: { type: "spots", items: [[70, 55, 3], [100, 50, 3], [130, 58, 3], [90, 66, 2.5], [120, 68, 2.5]] },
+    zones: ["goller", "ic_anadolu", "gap", "iznik"],
+    habitat: "Sazlık kıyılar, su bitkileriyle kaplı sığlıklar.",
+    tackle: "Orta-ağır spin takımı; keskin dişleri için tel lider zorunlu.",
+    bait: ["Kaşık", "Jerkbait", "Büyük silikon", "Ölü yem balığı"],
+    season: "Sonbahar – Kış",
+    taste: "Beyaz, yağsız ve sıkı et; ancak 'Y' şeklindeki kılçıkları meşhur derecede zahmetlidir. Kıyma yapıp köfte haline getirmek en pratik çözümdür.",
+    info: "Tatlı suların timsahı. Sazlıklarda pusu kurar; iri bireyleri genelde yakala-bırak yapılır.",
+    legal: "Üreme dönemi olan ilkbaharda av yasağı uygulanır."
+  },
+  {
+    id: "sudak", name: "Sudak", latin: "Sander lucioperca", type: "tatli", depth: "tatli",
+    shape: "pike", c: { body: "#A5A177", fin: "#726F4E" },
+    marks: { type: "lines", items: [[70, 48, 70, 72], [95, 46, 95, 74], [120, 48, 120, 72], [145, 50, 145, 70]] },
+    zones: ["ic_anadolu", "goller", "gap", "iznik"],
+    habitat: "Derin, berrak baraj gölleri; gündüz derinde, gece sığda avlanır.",
+    tackle: "Orta spin takımı; jig başlı silikon ve derin dalan maketler. Alacakaranlık en verimli saat.",
+    bait: ["Jig head + silikon", "Derin maket balık", "Ölü yem balığı"],
+    season: "Sonbahar – İlkbahar",
+    taste: "Beyaz, sıkı, neredeyse kılçıksız ve son derece nazik et. Tava, fırın ve buğulamada mükemmel — tatlı su balıkları arasında en makbulü sayılır.",
+    info: "Levrek ailesinden bir gece avcısı. Işığa hassas gözleri sayesinde loş suda üstünlük kurar."
+  },
+  {
+    id: "tatlisu_levregi", name: "Tatlısu Levreği", latin: "Perca fluviatilis", type: "tatli", depth: "tatli",
+    shape: "deepbody", c: { body: "#A3A96E", fin: "#C06B3E" },
+    marks: { type: "lines", items: [[70, 26, 70, 92], [95, 24, 95, 94], [120, 26, 120, 92], [145, 30, 145, 88]] },
+    zones: ["goller", "ic_anadolu", "iznik"],
+    habitat: "Göl ve baraj kıyıları, batık ağaç ve taşlık çevreleri.",
+    tackle: "Hafif spin veya LRF takımı; küçük jig ve silikonlar. Sürü halinde olduğu için biri bulununca art arda gelir.",
+    bait: ["Küçük silikon", "Döner kaşık", "Solucan"],
+    season: "Yıl boyu; sonbaharda yoğun",
+    taste: "Beyaz, sıkı ve tatlımsı et; kılçığı azdır ama pulları çok serttir, temizlemesi zahmetlidir. Tavası ve fırını çok lezzetli.",
+    info: "Sırtındaki dikey bantlar ve turuncu yüzgeçleriyle tanınır. Saldırgan, sürü halinde avlanan küçük bir avcı."
+  },
+  {
+    id: "kizilkanat", name: "Kızılkanat", latin: "Scardinius erythrophthalmus", type: "tatli", depth: "tatli",
+    shape: "deepbody", c: { body: "#C3C7A8", fin: "#C0553C" },
+    zones: ["goller", "iznik", "ic_anadolu"],
+    habitat: "Sazlık ve su bitkisi bol, sığ göl kıyıları.",
+    tackle: "Hafif şamandıralı takım, küçük iğne. Sabırlı ve hassas av.",
+    bait: ["Hamur", "Mısır", "Solucan", "Ekmek içi"],
+    season: "İlkbahar – Sonbahar",
+    taste: "Yumuşak, hafif ve tatlımsı et; ancak kılçığı çok fazladır. En iyi kullanımı iyice kızartmak veya kıyma yapıp köfte haline getirmektir.",
+    info: "Kırmızı yüzgeçleri ve turuncu gözüyle tanınır. Göl kıyısı balıkçılığının bol bulunan hedefi."
+  },
+  {
+    id: "yayin", name: "Yayın", latin: "Silurus glanis", type: "tatli", depth: "tatli",
+    shape: "catfish", c: { body: "#7C8578", fin: "#525A50" },
+    zones: ["gap", "cukurova", "ic_anadolu", "goller"],
+    habitat: "Büyük nehirler, derin göl çukurları ve baraj gövdesi önleri.",
+    tackle: "En ağır tatlı su takımı; güçlü kamış, büyük makine, 0.50+ beden veya kalın örgü ip.",
+    bait: ["Canlı yem balığı", "Solucan demeti", "Ciğer", "Büyük silikon"],
+    season: "Yaz geceleri en verimli dönem",
+    taste: "Yağlı, kılçıksız ve yumuşak beyaz et. Derisi kalındır, mutlaka soyulmalı. Kızartma ve buğulama; küçük-orta boyları iri bireylerden çok daha lezzetlidir.",
+    info: "Türkiye tatlı sularının en büyük balığı; 100 kg'ı aşabilir. Bıyıklarıyla dipte yem arar, gece avlanır."
+  }
+];
+
+/* ================= TÜRKİYE HARİTASI ================= */
+
+function TurkeyMap({ active = [], onPick, selectedRegion, labels = false }) {
+  const activeSet = new Set(active);
+  return (
+    <svg className="map" viewBox="0 0 1000 352" role="img" aria-label="Türkiye av bölgeleri haritası">
+      <rect x="0" y="0" width="1000" height="352" fill="#082033" />
+      <path d={LAND_PATH} fill="#12384F" stroke="#2C6E8C" strokeWidth="1.5" />
+      <path d={MARMARA_PATH} fill="#082033" stroke="#2C6E8C" strokeWidth="1" />
+      <ellipse cx="873" cy="195" rx="26" ry="13" fill="#082033" stroke="#2C6E8C" strokeWidth="1" />
+      <ellipse cx="300" cy="240" rx="16" ry="8" fill="#082033" stroke="#2C6E8C" strokeWidth="0.8" />
+
+      {REGIONS.map((r) => {
+        const on = activeSet.has(r.id);
+        const picked = selectedRegion === r.id;
+        const flip = r.x > 640;
+        return (
+          <g
+            key={r.id}
+            className={"marker" + (onPick ? " marker-click" : "")}
+            onClick={onPick ? () => onPick(r.id) : undefined}
+            role={onPick ? "button" : undefined}
+            tabIndex={onPick ? 0 : undefined}
+            onKeyDown={onPick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(r.id); } } : undefined}
+          >
+            <title>{r.name}</title>
+            {(on || picked) && (
+              <circle cx={r.x} cy={r.y} r="16" fill={r.sea ? "#4FD1C5" : "#7BC47F"} opacity="0.18" />
+            )}
+            <circle
+              cx={r.x}
+              cy={r.y}
+              r={on || picked ? 7 : 5}
+              fill={on || picked ? (r.sea ? "#4FD1C5" : "#7BC47F") : "#2C5C7E"}
+              stroke={picked ? "#F2EFE6" : "none"}
+              strokeWidth="2"
+            />
+            {labels && on && (
+              <text
+                x={flip ? r.x - 13 : r.x + 13}
+                y={r.y + 4}
+                textAnchor={flip ? "end" : "start"}
+                className="map-label"
+              >
+                {r.name}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* ================= BALIK ÇİZİMLERİ ================= */
+
+function Marks({ marks, tone }) {
+  if (!marks) return null;
+  if (marks.type === "spots")
+    return marks.items.map(([x, y, r], i) => (
+      <circle key={i} cx={x} cy={y} r={r} fill={tone} opacity="0.55" />
+    ));
+  return marks.items.map(([x1, y1, x2, y2], i) => (
+    <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={tone} strokeWidth="3" opacity="0.5" strokeLinecap="round" />
+  ));
+}
+
+function FishArt({ fish, size = 160 }) {
+  const { shape, c, marks } = fish;
+  const dark = c.fin;
+  const eye = (x, y, r = 5) => (
+    <g>
+      <circle cx={x} cy={y} r={r} fill="#F2EFE6" />
+      <circle cx={x} cy={y} r={r * 0.55} fill="#12222E" />
+    </g>
+  );
+  let art = null;
+
+  if (shape === "fusiform")
+    art = (
+      <g>
+        <path d="M75,34 C95,15 128,17 148,33 L140,42 C122,32 96,32 84,43 Z" fill={dark} />
+        <path d="M18,60 C45,30 140,26 172,50 C186,43 199,33 206,29 C202,44 200,53 200,60 C200,67 202,76 206,91 C199,87 186,77 172,70 C140,94 45,90 18,60 Z" fill={c.body} />
+        <path d="M92,66 C104,74 110,83 105,91 C93,86 84,76 83,68 Z" fill={dark} opacity="0.85" />
+        <path d="M40,72 C70,84 120,84 150,74 C120,90 68,90 40,72 Z" fill="#FFFFFF" opacity="0.14" />
+        <Marks marks={marks} tone={dark} />
+        {eye(46, 52)}
+      </g>
+    );
+  else if (shape === "deepbody")
+    art = (
+      <g>
+        <path d="M58,32 L68,13 L78,27 L90,12 L100,26 L112,12 L122,26 L134,15 L143,32 L143,42 L58,42 Z" fill={dark} />
+        <path d="M22,62 C40,26 120,16 155,44 C170,39 188,29 196,25 C193,42 192,53 192,62 C192,71 193,82 196,99 C188,95 170,85 155,80 C120,108 40,98 22,62 Z" fill={c.body} />
+        <path d="M88,70 C100,78 106,88 100,96 C88,90 80,80 79,72 Z" fill={dark} opacity="0.85" />
+        <path d="M42,76 C72,90 120,90 148,78 C118,98 68,96 42,76 Z" fill="#FFFFFF" opacity="0.14" />
+        <Marks marks={marks} tone="#3A3E36" />
+        {eye(50, 50)}
+      </g>
+    );
+  else if (shape === "small")
+    art = (
+      <g>
+        <path d="M88,44 L102,29 L118,44 Z" fill={dark} />
+        <path d="M20,60 C48,42 140,40 170,52 C182,45 196,37 203,33 C199,46 198,54 198,60 C198,66 199,74 203,87 C196,83 182,74 170,68 C140,80 48,78 20,60 Z" fill={c.body} />
+        <path d="M92,62 C100,68 104,74 100,80 C92,76 86,69 85,64 Z" fill={dark} opacity="0.85" />
+        <Marks marks={marks} tone={dark} />
+        {eye(46, 55, 4.5)}
+      </g>
+    );
+  else if (shape === "barbun")
+    art = (
+      <g>
+        <path d="M86,42 L100,26 L116,42 Z" fill={dark} />
+        <path d="M22,62 C42,40 138,38 168,52 C180,45 194,38 201,34 C197,47 196,55 196,61 C196,67 197,75 201,87 C194,83 180,75 168,68 C138,82 42,80 22,62 Z" fill={c.body} />
+        <path d="M40,70 C42,80 40,88 34,94 M50,72 C52,82 51,90 46,96" stroke={dark} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <path d="M92,64 C100,70 103,76 99,82 C92,78 86,71 85,66 Z" fill={dark} opacity="0.85" />
+        <Marks marks={marks} tone={dark} />
+        {eye(48, 52, 4.5)}
+      </g>
+    );
+  else if (shape === "grouper")
+    art = (
+      <g>
+        <path d="M60,30 L72,14 L84,28 L98,13 L112,28 L128,14 L142,30 L148,40 L60,42 Z" fill={dark} />
+        <path d="M16,62 C34,28 108,18 154,46 C170,40 190,30 200,25 C196,43 195,54 195,62 C195,70 196,82 200,101 C190,96 170,86 154,80 C108,106 34,96 16,62 Z" fill={c.body} />
+        <path d="M18,58 C30,52 44,50 56,52 C48,62 44,72 44,80 C32,74 22,66 18,58 Z" fill={dark} opacity="0.5" />
+        <path d="M90,72 C110,74 124,88 120,102 C102,100 86,88 82,76 Z" fill={dark} opacity="0.9" />
+        <Marks marks={marks} tone="#4C3F2C" />
+        {eye(50, 44, 5.5)}
+      </g>
+    );
+  else if (shape === "gurnard")
+    art = (
+      <g>
+        <path d="M70,36 L82,18 L96,34 L112,18 L126,36 L126,44 L70,44 Z" fill={dark} />
+        <path d="M20,60 C42,34 130,30 168,50 C182,44 196,36 203,32 C199,46 198,54 198,60 C198,66 199,75 203,89 C196,85 182,76 168,70 C130,90 42,86 20,60 Z" fill={c.body} />
+        <path d="M74,64 C104,66 126,86 122,110 C96,106 74,88 68,70 Z" fill="#3E7EA8" opacity="0.9" />
+        <path d="M78,70 C96,74 112,88 114,102 M84,68 C100,76 110,88 112,98" stroke="#8FC7E0" strokeWidth="1.5" fill="none" opacity="0.7" />
+        <path d="M28,66 C34,74 34,82 30,88 M38,70 C44,78 45,86 41,92" stroke={dark} strokeWidth="2" fill="none" strokeLinecap="round" />
+        <Marks marks={marks} tone={dark} />
+        {eye(46, 50, 5)}
+      </g>
+    );
+  else if (shape === "goby")
+    art = (
+      <g>
+        <path d="M62,38 L74,22 L88,36 L104,22 L118,38 L118,46 L62,46 Z" fill={dark} />
+        <path d="M24,62 C44,36 130,34 166,52 C180,46 194,38 201,34 C197,47 196,55 196,61 C196,67 197,76 201,90 C194,86 180,77 166,70 C130,88 44,86 24,62 Z" fill={c.body} />
+        <path d="M40,70 C56,72 68,82 66,94 C50,92 40,82 36,72 Z" fill={dark} opacity="0.85" />
+        <Marks marks={marks} tone="#4A4136" />
+        {eye(46, 50, 5.5)}
+      </g>
+    );
+  else if (shape === "flat")
+    art = (
+      <g>
+        <path d="M186,52 L212,46 L208,62 L212,78 L186,72 Z" fill={dark} />
+        <path d="M110,10 C158,24 194,50 199,62 C194,74 158,100 110,112 C62,100 27,74 21,62 C27,50 62,24 110,10 Z" fill={c.body} />
+        <path d="M110,20 C150,32 180,52 186,62 C180,72 150,92 110,102 C70,92 40,72 34,62 C40,52 70,32 110,20 Z" fill="none" stroke={dark} strokeWidth="1.5" opacity="0.5" />
+        <Marks marks={marks} tone="#4A4436" />
+        {eye(58, 54, 4.5)}
+        {eye(72, 44, 4.5)}
+      </g>
+    );
+  else if (shape === "sole")
+    art = (
+      <g>
+        <path d="M18,60 C30,42 90,33 150,39 C182,43 201,52 205,60 C201,68 182,77 150,81 C90,87 30,78 18,60 Z" fill={c.body} />
+        <path d="M30,60 C42,48 95,41 148,46 C176,49 192,55 196,60 C192,65 176,71 148,74 C95,79 42,72 30,60 Z" fill="none" stroke={dark} strokeWidth="1.5" opacity="0.5" />
+        <Marks marks={marks} tone={dark} />
+        {eye(38, 54, 4)}
+        {eye(50, 49, 4)}
+      </g>
+    );
+  else if (shape === "needle")
+    art = (
+      <g>
+        <path d="M6,56 L72,50 L72,63 L6,59 Z" fill={dark} />
+        <path d="M66,57 C90,46 160,44 184,52 C192,47 201,42 207,39 C205,49 204,55 204,58 C204,61 205,68 207,77 C201,74 192,69 184,64 C160,72 90,70 66,60 Z" fill={c.body} />
+        <path d="M120,48 L132,38 L144,48 Z" fill={dark} />
+        <Marks marks={marks} tone={dark} />
+        {eye(84, 53, 4)}
+      </g>
+    );
+  else if (shape === "spiky")
+    art = (
+      <g>
+        <path d="M58,36 L66,14 L76,30 L86,12 L96,28 L108,13 L118,28 L130,16 L140,34 L140,44 L58,44 Z" fill={dark} />
+        <path d="M24,64 C40,34 110,22 152,44 C166,39 184,31 192,27 C190,43 189,54 189,64 C189,74 190,85 192,97 C184,93 166,85 152,80 C110,102 40,94 24,64 Z" fill={c.body} />
+        <path d="M96,64 C116,64 130,78 128,94 C110,94 92,82 88,68 Z" fill={dark} opacity="0.9" />
+        <path d="M30,68 C40,74 52,76 60,74" stroke="#3A2C22" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <Marks marks={marks} tone="#4A3428" />
+        {eye(54, 46, 5)}
+      </g>
+    );
+  else if (shape === "pike")
+    art = (
+      <g>
+        <path d="M156,46 L170,30 L182,46 Z" fill={dark} />
+        <path d="M12,58 C30,46 60,42 110,44 C160,46 180,48 190,52 C196,47 204,42 209,39 C206,50 205,56 205,60 C205,64 206,72 209,81 C204,78 196,72 190,68 C180,74 160,76 110,76 C60,78 30,74 12,62 Z" fill={c.body} />
+        <path d="M14,58 C26,56 40,56 50,58 M14,61 C26,63 40,64 50,63" stroke={dark} strokeWidth="2" fill="none" opacity="0.7" />
+        <path d="M96,72 C104,78 107,84 103,90 C95,86 89,79 88,74 Z" fill={dark} opacity="0.85" />
+        <Marks marks={marks} tone="#EDE6C8" />
+        {eye(42, 51, 4.5)}
+      </g>
+    );
+  else if (shape === "catfish")
+    art = (
+      <g>
+        <path d="M14,58 C22,36 60,26 100,32 C150,40 186,48 204,58 C186,68 150,86 100,88 C60,92 22,82 14,58 Z" fill={c.body} />
+        <path d="M26,48 C18,40 10,34 3,30 M26,66 C18,74 10,80 4,86 M34,44 C30,38 26,33 22,29" stroke={dark} strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <path d="M18,58 C30,60 44,61 54,60" stroke={dark} strokeWidth="2.5" fill="none" strokeLinecap="round" opacity="0.8" />
+        <path d="M80,80 C90,86 94,92 90,98 C81,94 74,86 73,81 Z" fill={dark} opacity="0.85" />
+        <path d="M110,36 C130,30 150,32 160,38 L154,44 C142,40 126,40 116,43 Z" fill={dark} opacity="0.7" />
+        <Marks marks={marks} tone={dark} />
+        {eye(38, 48, 3.5)}
+      </g>
+    );
+
+  return (
+    <svg viewBox="0 0 220 120" width={size} height={(size * 120) / 220} aria-hidden="true">
+      {art}
+    </svg>
+  );
+}
+
+/* ================= DERİNLİK GÖSTERGESİ ================= */
+
+const DEPTH = {
+  yuzey: { label: "Yüzey balığı", color: "#4FD1C5", pos: 12 },
+  orta: { label: "Orta su balığı", color: "#5BA8E0", pos: 50 },
+  dip: { label: "Dip balığı", color: "#9F8CFF", pos: 88 },
+  tatli: { label: "Tatlı su balığı", color: "#7BC47F", pos: 50 }
+};
+
+function DepthGauge({ depth }) {
+  const d = DEPTH[depth];
+  const fresh = depth === "tatli";
+  return (
+    <div className="gauge">
+      <div className="gauge-bar" style={fresh ? { background: "linear-gradient(180deg,#2C4A33,#16301E)" } : undefined}>
+        <span className="gauge-top">{fresh ? "kıyı" : "0 m"}</span>
+        <span className="gauge-marker" style={{ top: `${d.pos}%`, background: d.color }} />
+        <span className="gauge-bottom">{fresh ? "derin" : "dip"}</span>
+      </div>
+      <span className="gauge-label" style={{ color: d.color }}>{d.label}</span>
+    </div>
+  );
+}
+
+/* ================= UYGULAMA ================= */
+
+function App() {
+  const [filter, setFilter] = useState("hepsi");
+  const [query, setQuery] = useState("");
+  const [region, setRegion] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [mapOpen, setMapOpen] = useState(true);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && setSelected(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = selected ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [selected]);
+
+  const list = useMemo(
+    () =>
+      FISH.filter((f) => {
+        const okType = filter === "hepsi" || f.type === filter;
+        const okQuery = f.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr"));
+        const okRegion = !region || f.zones.includes(region);
+        return okType && okQuery && okRegion;
+      }),
+    [filter, query, region]
+  );
+
+  const activeZones = useMemo(
+    () => (region ? [region] : [...new Set(list.flatMap((f) => f.zones))]),
+    [list, region]
+  );
+
+  return (
+    <div className="app">
+      <style>{css}</style>
+
+      <header className="hero">
+        <div className="hero-inner">
+          <p className="eyebrow">Türkiye Balık Avcılığı Rehberi</p>
+          <h1>Olta Atlası</h1>
+          <p className="tagline">
+            Karadeniz'den Akdeniz'e, baraj göllerinden dağ derelerine — {FISH.length} balığın
+            haritası, olta takımı, yemi ve sofradaki tadı.
+          </p>
+        </div>
+        <svg className="wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,30 C150,55 300,5 450,30 C600,55 750,5 900,30 C1050,55 1150,15 1200,30 L1200,60 L0,60 Z" fill="#0B2438" />
+        </svg>
+      </header>
+
+      <main className="content">
+        <section className="map-panel">
+          <div className="map-head">
+            <div>
+              <h2>Av bölgesi seç</h2>
+              <p className="map-sub">
+                {region
+                  ? `${REGION_NAME[region]} — ${list.length} balık`
+                  : "Haritadan bir bölgeye dokun, orada tutulan balıkları göster."}
+              </p>
+            </div>
+            <div className="map-actions">
+              {region && (
+                <button className="chip chip-clear" onClick={() => setRegion(null)}>
+                  Bölge filtresini kaldır ✕
+                </button>
+              )}
+              <button className="chip" onClick={() => setMapOpen((v) => !v)}>
+                {mapOpen ? "Haritayı gizle" : "Haritayı göster"}
+              </button>
+            </div>
+          </div>
+          {mapOpen && (
+            <>
+              <TurkeyMap
+                active={activeZones}
+                selectedRegion={region}
+                onPick={(id) => setRegion((cur) => (cur === id ? null : id))}
+              />
+              <div className="legend">
+                <span><i style={{ background: "#4FD1C5" }} /> Deniz bölgesi</span>
+                <span><i style={{ background: "#7BC47F" }} /> Tatlı su bölgesi</span>
+                <span><i style={{ background: "#2C5C7E" }} /> Şu an eşleşme yok</span>
+              </div>
+            </>
+          )}
+        </section>
+
+        <div className="controls">
+          <input
+            className="search"
+            type="text"
+            placeholder="Balık ara… (ör. levrek)"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <div className="filters">
+            {[["hepsi", "Tümü"], ["deniz", "Deniz"], ["tatli", "Tatlı Su"]].map(([key, label]) => (
+              <button
+                key={key}
+                className={"chip" + (filter === key ? " chip-on" : "")}
+                onClick={() => setFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {list.length === 0 && (
+          <p className="empty">Bu filtreyle eşleşen balık yok. Aramayı veya bölgeyi değiştirin.</p>
+        )}
+
+        <div className="grid">
+          {list.map((f) => (
+            <button key={f.id} className="card" onClick={() => setSelected(f)}>
+              <span className="depth-dot" style={{ background: DEPTH[f.depth].color }} />
+              <div className="card-art"><FishArt fish={f} size={168} /></div>
+              <h3>{f.name}</h3>
+              <p className="latin">{f.latin}</p>
+              <p className="card-region">📍 {REGION_NAME[f.zones[0]]}</p>
+            </button>
+          ))}
+        </div>
+
+        <p className="footnote">
+          Not: Av dönemleri, boy limitleri ve yasaklar Tarım ve Orman Bakanlığı'nın güncel av
+          tebliğine göre değişir. Ava çıkmadan önce mutlaka kontrol edin. 🎣
+        </p>
+      </main>
+
+      {selected && (
+        <div className="overlay" onClick={() => setSelected(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <button className="close" onClick={() => setSelected(null)} aria-label="Kapat">✕</button>
+
+            <div className="modal-head">
+              <div className="modal-art"><FishArt fish={selected} size={230} /></div>
+              <div>
+                <h2>{selected.name}</h2>
+                <p className="latin">{selected.latin}</p>
+                <span className="type-badge" data-type={selected.type}>
+                  {selected.type === "deniz" ? "🌊 Deniz balığı" : "🏞️ Tatlı su balığı"}
+                </span>
+              </div>
+              <DepthGauge depth={selected.depth} />
+            </div>
+
+            <p className="info">{selected.info}</p>
+
+            <div className="section">
+              <h4>🗺️ Türkiye'de nerede tutulur?</h4>
+              <div className="modal-map">
+                <TurkeyMap active={selected.zones} labels />
+              </div>
+              <div className="tags">
+                {selected.zones.map((z) => <span key={z} className="tag">{REGION_NAME[z]}</span>)}
+              </div>
+              <p className="habitat">{selected.habitat}</p>
+            </div>
+
+            <div className="section">
+              <h4>🎣 Olta takımı</h4>
+              <p>{selected.tackle}</p>
+            </div>
+
+            <div className="section">
+              <h4>🪱 Yemler</h4>
+              <div className="tags">
+                {selected.bait.map((b) => <span key={b} className="tag tag-bait">{b}</span>)}
+              </div>
+            </div>
+
+            <div className="section">
+              <h4>🗓️ Sezon</h4>
+              <p>{selected.season}</p>
+            </div>
+
+            <div className="section taste-box">
+              <h4>🍽️ Eti ve tadı</h4>
+              <p>{selected.taste}</p>
+            </div>
+
+            {selected.legal && <p className="legal">⚠️ {selected.legal}</p>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ================= STİL ================= */
+
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;600;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.app {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #061523 0%, #0B2438 55%, #0D2A40 100%);
+  color: #DCE7EE;
+  font-family: 'Manrope', system-ui, sans-serif;
+}
+
+.hero { position: relative; background: linear-gradient(180deg, #04101B, #082033); padding: 56px 24px 70px; }
+.hero-inner { max-width: 860px; margin: 0 auto; text-align: center; }
+.eyebrow { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: #4FD1C5; font-weight: 700; margin-bottom: 12px; }
+.hero h1 { font-family: 'Fraunces', serif; font-weight: 700; font-size: clamp(42px, 7vw, 68px); color: #F2EFE6; letter-spacing: 0.5px; }
+.tagline { max-width: 580px; margin: 14px auto 0; color: #9FB6C6; line-height: 1.6; font-size: 15px; }
+.wave { position: absolute; bottom: -1px; left: 0; width: 100%; height: 42px; }
+
+.content { max-width: 1060px; margin: 0 auto; padding: 28px 20px 60px; }
+
+.map-panel {
+  border: 1px solid #16344B; border-radius: 18px; padding: 18px;
+  background: linear-gradient(160deg, #0C2A40, #092134); margin-bottom: 24px;
+}
+.map-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.map-head h2 { font-family: 'Fraunces', serif; font-size: 22px; color: #F2EFE6; }
+.map-sub { font-size: 13.5px; color: #9FB6C6; margin-top: 3px; }
+.map-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.map { width: 100%; height: auto; border-radius: 12px; display: block; }
+.marker-click { cursor: pointer; }
+.marker-click:focus-visible { outline: 2px solid #4FD1C5; }
+.map-label { fill: #DCE7EE; font-size: 13px; font-family: 'Manrope', sans-serif; font-weight: 600; paint-order: stroke; stroke: #04121C; stroke-width: 3px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: #7F9AAC; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+.controls { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.search {
+  flex: 1; min-width: 220px; padding: 12px 16px; border-radius: 12px;
+  border: 1px solid #1E415C; background: #0A1E30; color: #DCE7EE; font-size: 15px; font-family: inherit;
+}
+.search::placeholder { color: #5E7A8E; }
+.search:focus { outline: 2px solid #4FD1C5; outline-offset: 1px; }
+
+.filters { display: flex; gap: 8px; }
+.chip {
+  padding: 10px 18px; border-radius: 999px; border: 1px solid #1E415C;
+  background: transparent; color: #9FB6C6; font-weight: 600; font-size: 14px;
+  cursor: pointer; font-family: inherit; transition: all .15s;
+}
+.chip:hover { border-color: #4FD1C5; color: #DCE7EE; }
+.chip-on { background: #4FD1C5; border-color: #4FD1C5; color: #04121C; }
+.chip-clear { border-color: #4FD1C5; color: #4FD1C5; }
+.chip:focus-visible, .card:focus-visible, .close:focus-visible { outline: 2px solid #4FD1C5; outline-offset: 2px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+
+.card {
+  position: relative; text-align: left; border: 1px solid #16344B; border-radius: 16px;
+  background: linear-gradient(160deg, #0C2A40, #092134); padding: 18px 18px 16px;
+  cursor: pointer; font-family: inherit; color: inherit; transition: transform .18s, border-color .18s;
+}
+.card:hover { transform: translateY(-4px); border-color: #2C5C7E; }
+.depth-dot { position: absolute; top: 14px; right: 14px; width: 10px; height: 10px; border-radius: 50%; }
+.card-art { display: flex; justify-content: center; padding: 6px 0 10px; }
+.card h3 { font-family: 'Fraunces', serif; font-size: 21px; color: #F2EFE6; font-weight: 700; }
+.latin { font-size: 12.5px; font-style: italic; color: #6E8CA0; margin-top: 2px; }
+.card-region { font-size: 12.5px; color: #9FB6C6; margin-top: 8px; }
+
+.empty { text-align: center; color: #6E8CA0; padding: 40px 0; }
+.footnote { margin-top: 36px; text-align: center; font-size: 13px; color: #5E7A8E; line-height: 1.6; }
+
+.overlay {
+  position: fixed; inset: 0; background: rgba(3, 12, 20, 0.78); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50;
+}
+.modal {
+  position: relative; width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+  background: linear-gradient(180deg, #0E2C44, #0A2236); border: 1px solid #24506E;
+  border-radius: 20px; padding: 28px;
+}
+.close {
+  position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid #2C5C7E; background: #0A1E30; color: #9FB6C6; font-size: 15px; cursor: pointer; z-index: 2;
+}
+.close:hover { color: #F2EFE6; border-color: #4FD1C5; }
+
+.modal-head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.modal-art { flex-shrink: 0; }
+.modal-head h2 { font-family: 'Fraunces', serif; font-size: 32px; color: #F2EFE6; }
+.type-badge {
+  display: inline-block; margin-top: 10px; padding: 5px 12px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; background: #113A52; color: #7FD4E8;
+}
+.type-badge[data-type="tatli"] { background: #16351F; color: #9BD9A0; }
+
+.gauge { margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gauge-bar {
+  position: relative; width: 14px; height: 96px; border-radius: 8px;
+  background: linear-gradient(180deg, #2C6E8C, #123043 55%, #0B1F30);
+}
+.gauge-marker {
+  position: absolute; left: 50%; transform: translate(-50%, -50%);
+  width: 22px; height: 8px; border-radius: 4px; box-shadow: 0 0 8px rgba(255,255,255,0.25);
+}
+.gauge-top, .gauge-bottom { position: absolute; left: 20px; font-size: 10px; color: #5E7A8E; white-space: nowrap; }
+.gauge-top { top: -2px; } .gauge-bottom { bottom: -2px; }
+.gauge-label { font-size: 11px; font-weight: 700; }
+
+.info { color: #C3D3DE; line-height: 1.65; font-size: 15px; margin-bottom: 20px; }
+
+.section { margin-bottom: 20px; }
+.section h4 { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #4FD1C5; margin-bottom: 9px; }
+.section p { color: #C3D3DE; line-height: 1.6; font-size: 14.5px; }
+.modal-map { border: 1px solid #1E4A66; border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+.habitat { margin-top: 9px; font-size: 13.5px !important; color: #9FB6C6 !important; }
+
+.taste-box {
+  background: #2A2211; border: 1px solid #4A3D1C; border-radius: 14px; padding: 16px 16px 14px;
+}
+.taste-box h4 { color: #E4C580; }
+.taste-box p { color: #E6DCC4; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+  padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: #113A52; color: #A8CBDD; border: 1px solid #1E4A66;
+}
+.tag-bait { background: #3A2E14; color: #E4C580; border-color: #57451F; }
+
+.legal {
+  margin-top: 4px; padding: 12px 14px; border-radius: 12px; font-size: 13.5px; line-height: 1.55;
+  background: #3A2214; color: #F0B08A; border: 1px solid #5C3A22;
+}
+
+@media (max-width: 560px) {
+  .modal { padding: 22px 18px; }
+  .modal-head { gap: 12px; }
+  .gauge { margin-left: 0; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .map-label { font-size: 18px; }
+  .legend { font-size: 11.5px; gap: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .chip { transition: none; }
+}
+`;
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
